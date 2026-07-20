@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.TextGuard" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#2F5D8A</item>
+        <item name="colorPrimaryDark">#234869</item>
+        <item name="colorAccent">#2F5D8A</item>
+        <item name="android:statusBarColor">#2F5D8A</item>
+    </style>
+</resources>
