@@ -1,6 +1,7 @@
 package com.oneunited.textguard
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -12,15 +13,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
-/**
- * Thin native shell around the existing TextGuard web app (check.php, history.php,
- * about.php etc. keep running exactly as-is, loaded here in a WebView) plus the one
- * thing a website can never do on its own: request permission to see incoming SMS
- * and hand them to SmsReceiver for automatic background scanning.
- *
- * CHANGE THIS to your real deployed URL before building:
- */
 private const val TEXTGUARD_URL = "https://ca-oneunited.com/smishing/index.php"
+private val SITE_BASE_URL = TEXTGUARD_URL.substringBeforeLast("/") + "/"
 
 class MainActivity : AppCompatActivity() {
 
@@ -39,10 +33,21 @@ class MainActivity : AppCompatActivity() {
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.webViewClient = WebViewClient()
-        webView.loadUrl(TEXTGUARD_URL)
+        webView.loadUrl(resolveStartUrl(intent))
 
         enableButton.setOnClickListener { requestNeededPermissions() }
         refreshStatus()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        webView.loadUrl(resolveStartUrl(intent))
+    }
+
+    private fun resolveStartUrl(intent: Intent?): String {
+        val page = intent?.getStringExtra("open_page")
+        return if (!page.isNullOrBlank()) SITE_BASE_URL + page else TEXTGUARD_URL
     }
 
     override fun onResume() {
