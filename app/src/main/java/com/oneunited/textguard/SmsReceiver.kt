@@ -2,6 +2,7 @@ package com.oneunited.textguard
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -14,9 +15,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-/**
- * CHANGE THIS to your real deployed API endpoint before building:
- */
 private const val ANALYSE_URL = "https://ca-oneunited.com/smishing/api/analyse.php"
 
 private const val CHANNEL_ID = "textguard_scan_results"
@@ -30,12 +28,9 @@ class SmsReceiver : BroadcastReceiver() {
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
         if (messages.isNullOrEmpty()) return
 
-        // Concatenate multi-part SMS into one full message body.
         val fullBody = messages.joinToString(separator = "") { it.messageBody ?: "" }
         if (fullBody.isBlank()) return
 
-        // BroadcastReceiver.onReceive must return quickly, so the network call
-        // and notification happen on a background thread via goAsync().
         val pendingResult = goAsync()
         executor.execute {
             try {
@@ -43,7 +38,6 @@ class SmsReceiver : BroadcastReceiver() {
                 showResultNotification(context, result)
             } catch (e: Exception) {
                 // Fail silently — a network hiccup shouldn't crash SMS handling.
-                // (Optional: log e for your own debugging while testing.)
             } finally {
                 pendingResult.finish()
             }
@@ -73,6 +67,22 @@ class SmsReceiver : BroadcastReceiver() {
 
         createChannelIfNeeded(context)
 
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("open_page", "history.php")
+        }
+        val pendingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            System.currentTimeMillis().toInt(),
+            openIntent,
+            pendingFlags
+        )
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle("TextGuard: ${verdict.replaceFirstChar { it.uppercase() }}")
@@ -82,6 +92,7 @@ class SmsReceiver : BroadcastReceiver() {
                 if (verdict == "dangerous") NotificationCompat.PRIORITY_HIGH
                 else NotificationCompat.PRIORITY_DEFAULT
             )
+            .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()
 
