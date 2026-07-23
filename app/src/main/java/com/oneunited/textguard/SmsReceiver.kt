@@ -35,7 +35,7 @@ class SmsReceiver : BroadcastReceiver() {
         executor.execute {
             try {
                 val result = callAnalyseApi(fullBody)
-                showResultNotification(context, result)
+                showResultNotification(context, result, fullBody)
             } catch (e: Exception) {
                 // Fail silently — a network hiccup shouldn't crash SMS handling.
             } finally {
@@ -60,7 +60,7 @@ class SmsReceiver : BroadcastReceiver() {
         return JSONObject(responseText)
     }
 
-    private fun showResultNotification(context: Context, result: JSONObject) {
+    private fun showResultNotification(context: Context, result: JSONObject, originalMessage: String) {
         val verdict     = result.optString("verdict", "safe")
         val title       = result.optString("title", "Message checked")
         val explanation = result.optString("explanation", "")
@@ -69,7 +69,10 @@ class SmsReceiver : BroadcastReceiver() {
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("open_page", "history.php")
+            putExtra("notif_verdict", verdict)
+            putExtra("notif_title", title)
+            putExtra("notif_explanation", explanation)
+            putExtra("notif_message", originalMessage)
         }
         val pendingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
